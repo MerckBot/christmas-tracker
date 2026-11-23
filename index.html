@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Shopping – Abigail &amp; Annabelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7f5; --card:#fff; --ink:#1d2421; --muted:#66706b; --line:#e3e6e3;
+  --green:#1f5c45; --green-l:#e7f1ec; --red:#b3322b; --red-l:#fbeceb;
+  --gold:#a77b12; --gold-l:#fbf4e1; --blue:#2c5d8f; --blue-l:#e9f0f8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Open Sans",system-ui,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+header{background:var(--green);color:#fff;padding:18px 20px 14px}
+header h1{margin:0;font-weight:300;font-size:22px;letter-spacing:.2px}
+header h1 b{font-weight:700}
+header .sub{opacity:.8;font-size:12px;margin-top:4px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 16px 60px}
+.status-bar{font-size:12px;padding:6px 0;color:var(--muted);min-height:26px}
+.status-bar.warn{color:var(--red)}
+/* summary */
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+.sumcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.sumcard h3{margin:0 0 10px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.sumcard h3 span{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11px;color:var(--muted)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.v.save{color:var(--green)} .v.over{color:var(--red)}
+/* toolbar */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.tabs{display:flex;overflow-x:auto;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tabs button{white-space:nowrap;border:0;background:none;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button.on{background:var(--green);color:#fff}
+.toolbar input[type=search],.toolbar select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card)}
+.toolbar input[type=search]{flex:1;min-width:160px}
+.btn{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:var(--card);color:var(--green)}
+.btn.danger{background:var(--card);color:var(--red);border-color:var(--red)}
+/* table */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:left;font-weight:600;padding:9px 8px;border-bottom:1px solid var(--line);background:#fafbfa;position:sticky;top:0}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.done td{background:#fbfcfb}
+.tbl tr.done .nm{color:var(--muted)}
+.group td{background:var(--green-l)!important;font-weight:700;color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.group td .gsum{float:right;font-weight:600;text-transform:none;letter-spacing:0}
+.nm{font-weight:600;line-height:1.3}
+.nm a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted)}
+.det{color:var(--muted);font-size:12px;margin-top:2px}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:9px;margin-right:4px;vertical-align:1px;text-transform:uppercase;letter-spacing:.3px}
+.b-want{background:var(--green-l);color:var(--green)}
+.b-restock{background:var(--red-l);color:var(--red)}
+.b-stock{background:var(--gold-l);color:var(--gold)}
+.b-girl{background:var(--blue-l);color:var(--blue)}
+.b-new{background:#1f5c45;color:#fff}
+.b-removed{background:var(--red);color:#fff}
+tr.removed .nm a,tr.removed .nm{text-decoration:line-through;text-decoration-color:var(--red)}
+.det.chg{color:var(--blue)}
+.syncbar{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--muted);margin-top:4px}
+.syncbar b{color:var(--ink)}
+.syncbar a{color:var(--green)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.est .note{display:block;font-size:10px;color:var(--muted);white-space:normal;max-width:140px}
+.est .note.rough{color:var(--gold)}
+.sale{font-size:12px;max-width:170px}
+.sale .p{font-weight:700;color:var(--green);font-size:14px}
+.sale .none{color:var(--muted)}
+.sale .ck{color:var(--muted);font-size:10px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:3px;max-width:180px}
+.chip{font-size:11px;background:#f0f2f0;border-radius:4px;padding:1px 6px;white-space:nowrap}
+td select,td input{border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:#fff;width:100%;min-width:0}
+td input.money{width:80px;text-align:right}
+td select[data-f=status]{min-width:118px}
+td select.st-Not{color:var(--muted)}
+td select.st-Bought{color:var(--blue);font-weight:600}
+td select.st-Arrived{color:var(--gold);font-weight:600}
+td select.st-Wrapped{color:var(--green);font-weight:700}
+.edit{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px}
+.edit:hover{color:var(--green)}
+.empty{padding:30px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:10px}
+.lbl{display:none}
+/* mobile cards */
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .tbl,.tbl tbody{display:block;border:0;background:none}
+  .tbl thead{display:none}
+  .tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+  .tbl tr.group{display:block;padding:8px 12px;background:var(--green-l)}
+  .tbl td{display:block;border:0;padding:0}
+  .tbl td.c-item{grid-column:1/-1}
+  .tbl td.c-stores,.tbl td.c-sale{grid-column:1/-1}
+  .lbl{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:2px}
+  .chips,.sale,.est .note{max-width:none}
+  .tbl td.c-edit{position:absolute;right:8px;top:8px}
+  .tbl tr{position:relative}
+  td input.money{width:100%}
+}
+/* dialog */
+.modal{position:fixed;inset:0;background:rgba(20,30,25,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:20}
+.modal.on{display:flex}
+.dlg{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:18px 20px}
+.dlg h2{margin:0 0 12px;font-weight:600;font-size:18px}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.frm label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+.frm label.full{grid-column:1/-1}
+.frm input,.frm select,.frm textarea{border:1px solid var(--line);border-radius:6px;padding:7px 8px;color:var(--ink);font-size:14px}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.dlg .acts .btn.danger{margin-right:auto}
+.btn.sm{padding:4px 8px;font-size:12px}
+.otherbox{display:flex;gap:4px;margin-top:4px}
+.otherbox input{flex:1;min-width:70px}
+.sumhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sumsec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.sumsec h2{margin:0 0 8px;font-size:16px;font-weight:600;color:var(--green)}
+.stbl{width:100%;border-collapse:collapse}
+.stbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:2px solid var(--green);padding:6px 8px;font-weight:600}
+.stbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.stbl tr.sfirst td{border-top:1px solid #c9d2cd}
+.s-store{font-weight:700;white-space:nowrap}
+.s-price,.s-box{white-space:nowrap}
+.stbl tfoot td{font-weight:700;border-top:2px solid var(--green);border-bottom:0}
+.tag{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.tag.paid{color:var(--green);font-weight:700}
+@media (max-width:600px){.sumsec{padding:10px;overflow-x:auto}.stbl td,.stbl th{padding:5px 4px;font-size:12px}.s-store{white-space:normal;max-width:70px}.stbl .det{font-size:10px}}
+@media print{header,.toolbar,.summary,.status-bar,.syncbar,.foot,.sumhead .btn{display:none!important}.sumsec{border:0;padding:0}body{background:#fff}}
+.foot{font-size:11px;color:var(--muted);margin-top:16px;line-height:1.5}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <h1>Christmas Shopping · <b>Abigail &amp; Annabelle</b></h1>
+  <div class="sub">Shared tracker · sale prices checked daily ~6 AM ET · <a href="#" id="lockBtn" style="color:#cfe3d8">lock</a></div>
+</header>
+<div class="wrap">
+  <div id="status" class="status-bar">Loading…</div>
+  <div id="syncbar" class="syncbar" style="display:none"></div>
+  <div class="summary" id="summary"></div>
+  <div class="toolbar">
+    <div class="tabs" id="tabs">
+      <button data-v="summary">Summary</button>
+      <button data-v="A">Abigail</button>
+      <button data-v="B">Annabelle</button>
+      <button data-v="store">By store</button>
+      <button data-v="all">All</button>
+    </div>
+    <input type="search" id="q" placeholder="Search items…">
+    <select id="fstatus">
+      <option value="">All statuses</option>
+      <option value="open">Still to buy</option>
+      <option>Not bought</option><option>Bought</option><option>Arrived</option><option>Wrapped</option>
+    </select>
+    <button class="btn" id="addBtn">+ Add item</button>
+  </div>
+  <div id="list"></div>
+  <div class="foot">
+    <b>Est.</b> = regular price per item × qty. Gold notes mean a rough estimate that still needs checking. <b>Best price found</b> is updated by the daily sale check. It suggests only and never buys anything.
+    <b>Spent</b> uses the actual price paid once an item is marked bought.
+  </div>
+</div>
+
+<div class="modal on" id="gate">
+  <div class="dlg" style="max-width:380px;margin-top:10vh">
+    <h2>🎄 Family passcode</h2>
+    <form id="gateForm" class="frm" style="grid-template-columns:1fr">
+      <label class="full">Enter the passcode to open the list<input id="gatePass" type="password" autocomplete="current-password" required></label>
+    </form>
+    <div id="gateErr" class="det" style="color:var(--red);min-height:18px;margin-top:6px"></div>
+    <div class="acts"><button class="btn" id="gateGo" type="button">Open list</button></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="dlg">
+    <h2 id="mTitle">Add item</h2>
+    <form id="frm" class="frm">
+      <label>For<select name="girl"><option value="A">Abigail</option><option value="B">Annabelle</option></select></label>
+      <label>Type<select name="category">
+        <option>Beauty</option><option>Clothing</option><option>Shoes</option><option>Home &amp; Gear</option><option>Stocking</option><option>Other</option></select></label>
+      <label class="full">Item<input name="name" required></label>
+      <label class="full">Size / color / details<input name="details"></label>
+      <label>Qty<input name="qty" type="number" min="1" step="1" value="1"></label>
+      <label>Est. price (each)<input name="estPrice" type="number" min="0" step="0.01"></label>
+      <label>Priority<select name="priority"><option value="">—</option><option value="want">Most wanted</option><option value="restock">Restock</option></select></label>
+      <label>Buy at<input name="buyAt" placeholder="e.g. Amazon"></label>
+      <label class="full">Available at (comma-separated)<input name="stores" placeholder="Amazon, Target, Ulta"></label>
+      <label class="full">Link from the list<input name="link" type="url"></label>
+      <label class="full">Notes<textarea name="notes" rows="2"></textarea></label>
+    </form>
+    <div class="acts">
+      <button class="btn danger" id="mDel" type="button">Delete</button>
+      <button class="btn ghost" id="mCancel" type="button">Cancel</button>
+      <button class="btn" id="mSave" type="button">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PEOPLE = ["Josh","Liz","Mimi","Nanny","Jeremy"];
+  const STAGES = ["Not bought","Bought","Arrived","Wrapped"];
+  const BOXES = n => Array.from({length:12},(_, i)=>n+(i+1));
+  const NAMES = {A:"Abigail",B:"Annabelle"};
+  let items = [], view = "summary", readOnly = false, editingId = null, pass = "", pending = 0, lastLoad = 0;
+  const API = window.TRACKER_API || "";
+  try{ const v = localStorage.getItem("xmas_view"); if(v) view = v; }catch(e){}
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money = n => (n==null||n===""||isNaN(n)) ? "—" : "$"+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const num = v => (v===""||v==null||isNaN(Number(v))) ? null : Number(v);
+  const qty = it => Math.max(1, Number(it.qty)||1);
+  const estTotal = it => (num(it.estPrice)||0) * qty(it);
+  const bestEach = it => { const e=num(it.estPrice), s=it.sale&&num(it.sale.price); return (s!=null && (e==null||s<e)) ? s : e; };
+  const bestTotal = it => (bestEach(it)||0) * qty(it);
+  const isBought = it => it.status && it.status !== "Not bought";
+  const status = (t, warn) => { const el=$("#status"); el.textContent=t||""; el.className="status-bar"+(warn?" warn":""); };
+  const safeUrl = u => /^https?:\/\//i.test(u||"") ? u : "";
+
+  function summary(){
+    const html = ["A","B"].map(g=>{
+      const its = items.filter(i=>i.girl===g && !(i.listStatus==="removed" && !isBought(i)));
+      const est = its.reduce((s,i)=>s+estTotal(i),0);
+      const best = its.reduce((s,i)=>s+bestTotal(i),0);
+      const spent = its.reduce((s,i)=>s+(isBought(i)?(num(i.actualPrice)??estTotal(i)):0),0);
+      const spentActual = its.filter(isBought).every(i=>num(i.actualPrice)!=null);
+      const nb = its.filter(isBought).length, nw = its.filter(i=>i.status==="Wrapped").length;
+      const pct = its.length? Math.round(nb/its.length*100):0;
+      return `<div class="sumcard"><h3><span>${NAMES[g]}</span> · ${its.length} items</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="v num">${money(est)}</div><div class="l">Est. budget</div></div>
+          <div class="kpi"><div class="v num save">${money(best)}</div><div class="l">At best prices</div></div>
+          <div class="kpi"><div class="v num ${spent>est&&est>0?"over":""}">${money(spent)}</div><div class="l">Spent${spentActual?"":" (some est.)"}</div></div>
+          <div class="kpi"><div class="v num">${nb}/${its.length}</div><div class="l">Bought · ${nw} wrapped</div></div>
+        </div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    }).join("");
+    $("#summary").innerHTML = html;
+  }
+
+  function filtered(){
+    const q = $("#q").value.trim().toLowerCase(), fs = $("#fstatus").value;
+    return items.filter(i=>{
+      if((view==="A"||view==="B") && i.girl!==view) return false;
+      if(fs==="open" && isBought(i)) return false;
+      if(fs && fs!=="open" && (i.status||"Not bought")!==fs) return false;
+      if(q){ const hay=[i.name,i.details,i.notes,i.buyAt,(i.stores||[]).join(" ")].join(" ").toLowerCase(); if(!hay.includes(q)) return false; }
+      return true;
+    }).sort((a,b)=>(a.order||0)-(b.order||0));
+  }
+
+  function opts(list, cur, blank){
+    return (blank!=null?`<option value="">${blank}</option>`:"") + list.map(v=>`<option${v===cur?" selected":""}>${esc(v)}</option>`).join("");
+  }
+
+  function row(it){
+    const d = readOnly ? " disabled" : "";
+    const link = safeUrl(it.link);
+    const pr = it.priority==="want"?'<span class="badge b-want">Most wanted</span>':it.priority==="restock"?'<span class="badge b-restock">Restock</span>':"";
+    const stk = (it.category==="Stocking"?'<span class="badge b-stock">Stocking</span>':"")
+      + (it.listStatus==="new"?'<span class="badge b-new">New</span>':"")
+      + (it.listStatus==="removed"?'<span class="badge b-removed">Removed from list</span>':"");
+    const girlB = (view==="store"||view==="all")?`<span class="badge b-girl">${it.girl==="A"?"Abigail":"Annabelle"}</span>`:"";
+    const q = qty(it);
+    const s = it.sale||{};
+    const sp = num(s.price), ep = num(it.estPrice);
+    let saleHtml;
+    if(sp!=null){
+      const lower = ep!=null && sp<ep;
+      const sUrl = safeUrl(s.url);
+      saleHtml = `<span class="p num">${money(sp)}</span>${q>1?` <span class="det">×${q}</span>`:""}
+        ${s.store?` at ${sUrl?`<a href="${esc(sUrl)}" target="_blank" rel="noopener">${esc(s.store)}</a>`:esc(s.store)}`:""}
+        ${lower?` <span class="badge b-want">−${money(ep-sp)}</span>`:""}
+        ${s.note?`<span class="ck">${esc(s.note)}</span>`:""}
+        ${s.checkedAt?`<span class="ck">checked ${esc(String(s.checkedAt).slice(0,10))}</span>`:""}`;
+    } else {
+      saleHtml = `<span class="none">No sale found yet</span>${s.checkedAt?`<span class="ck">checked ${esc(String(s.checkedAt).slice(0,10))}</span>`:""}`;
+    }
+    const st = it.status||"Not bought";
+    const boxList = BOXES(it.girl==="B"?"B":"A");
+    const stores = (it.stores||[]);
+    const buyOpts = Array.from(new Set([...(it.buyAt?[it.buyAt]:[]), ...stores]));
+    return `<tr class="${st==="Wrapped"?"done":""}${it.listStatus==="removed"?" removed":""}" data-id="${esc(it.id)}">
+      <td class="c-item"><div class="nm">${girlB}${pr}${stk}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(it.name)}</a>`:esc(it.name)}</div>
+        ${it.details?`<div class="det">${esc(it.details)}</div>`:""}${it.notes?`<div class="det">📝 ${esc(it.notes)}</div>`:""}${it.changeNote?`<div class="det chg">🔄 ${esc(it.changeNote)}</div>`:""}</td>
+      <td class="c-qty num"><span class="lbl">Qty</span>${q}</td>
+      <td class="c-est num est"><span class="lbl">Est.</span>${money(estTotal(it))}${q>1?` <span class="det">(${money(ep)} ea)</span>`:""}
+        ${it.estNote?`<span class="note ${it.estVerified?"":"rough"}">${esc(it.estNote)}</span>`:""}</td>
+      <td class="c-sale sale"><span class="lbl">Best price found</span>${saleHtml}</td>
+      <td class="c-stores"><span class="lbl">Available at</span><div class="chips">${stores.map(x=>`<span class="chip">${esc(x)}</span>`).join("")||'<span class="det">—</span>'}</div></td>
+      <td class="c-buy"><span class="lbl">Buy at</span><select data-f="buyAt"${d}>${opts(buyOpts, it.buyAt||"", "—")}<option value="__other">Other…</option></select></td>
+      <td class="c-status"><span class="lbl">Status</span><select data-f="status" class="st-${st.split(" ")[0]}"${d}>${opts(STAGES, st)}</select></td>
+      <td class="c-by"><span class="lbl">Bought by</span><select data-f="boughtBy"${d}>${opts(PEOPLE, it.boughtBy||"", "—")}</select></td>
+      <td class="c-act"><span class="lbl">Actual paid</span><input class="money num" data-f="actualPrice" type="number" step="0.01" min="0" inputmode="decimal" value="${num(it.actualPrice)??""}" placeholder="$"${d}></td>
+      <td class="c-box"><span class="lbl">Box</span><select data-f="box"${d}>${opts(boxList, it.box||"", "—")}</select></td>
+      <td class="c-edit">${readOnly?"":`<button class="edit" data-edit="${esc(it.id)}" title="Edit">✎</button>`}</td>
+    </tr>`;
+  }
+
+  const HEAD = `<thead><tr><th>Item</th><th>Qty</th><th>Est.</th><th>Best price found</th><th>Available at</th><th>Buy at</th><th>Status</th><th>Bought by</th><th>Actual paid</th><th>Box</th><th></th></tr></thead>`;
+
+  const storeOf = i => i.buyAt || (i.stores&&i.stores[0]) || "No store set";
+  function summaryRows(g){
+    return items.filter(i=>i.girl===g && !(i.listStatus==="removed" && !isBought(i)))
+      .sort((a,b)=> storeOf(a).localeCompare(storeOf(b)) || String(a.name).localeCompare(String(b.name)) || (a.order||0)-(b.order||0));
+  }
+  function priceCell(i){
+    const paid = isBought(i) && num(i.actualPrice)!=null;
+    return paid ? `<span class="num">${money(num(i.actualPrice))}</span> <span class="tag paid">paid</span>`
+                : (num(i.estPrice)==null ? `<span class="det">no estimate</span>` : `<span class="num">${money(estTotal(i))}</span> <span class="tag">est.</span>`);
+  }
+  function summaryTables(){
+    return ["A","B"].map(g=>{
+      const rows = summaryRows(g);
+      let lastStore = null, body = "";
+      rows.forEach(i=>{
+        const st = storeOf(i), first = st!==lastStore; lastStore = st;
+        body += `<tr class="${first?"sfirst":""}"><td class="s-store">${first?esc(st):""}</td>
+          <td>${esc(i.name)}${i.details?` <span class="det">· ${esc(i.details)}</span>`:""}${qty(i)>1?` <span class="det">×${qty(i)}</span>`:""}</td>
+          <td class="s-price">${priceCell(i)}</td><td class="s-box">${esc(i.box||"")}</td></tr>`;
+      });
+      const est = rows.filter(i=>!(isBought(i)&&num(i.actualPrice)!=null)).reduce((s,i)=>s+estTotal(i),0);
+      const paid = rows.filter(i=>isBought(i)&&num(i.actualPrice)!=null).reduce((s,i)=>s+num(i.actualPrice),0);
+      return `<section class="sumsec"><h2>${NAMES[g]} <span class="det">${rows.length} items</span></h2>
+        ${rows.length?`<table class="stbl"><thead><tr><th>Store</th><th>Item</th><th>Price</th><th>Box</th></tr></thead><tbody>${body}</tbody>
+        <tfoot><tr><td colspan="2">Total</td><td class="s-price"><span class="num">${money(est+paid)}</span><div class="det">${money(paid)} paid · ${money(est)} est.</div></td><td></td></tr></tfoot></table>`:`<div class="empty">No items yet.</div>`}</section>`;
+    }).join("");
+  }
+  const PRINT_CSS = `body{font-family:"Open Sans",Arial,sans-serif;color:#1d2421;margin:24px;font-size:12px}h1{font-weight:300;font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px;color:#1f5c45}.det{color:#66706b;font-size:11px;font-weight:400}.stbl{width:100%;border-collapse:collapse}.stbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#66706b;border-bottom:2px solid #1f5c45;padding:5px 6px}.stbl td{padding:5px 6px;border-bottom:1px solid #e3e6e3;vertical-align:top}.stbl tr.sfirst td{border-top:1px solid #b9c4be}.s-store{font-weight:700;white-space:nowrap}.s-price,.s-box{white-space:nowrap}.stbl tfoot td{font-weight:700;border-top:2px solid #1f5c45;border-bottom:0}.tag{font-size:9px;color:#66706b;text-transform:uppercase}.tag.paid{color:#1f5c45;font-weight:700}.num{font-variant-numeric:tabular-nums}section{page-break-inside:auto}tr{page-break-inside:avoid}`;
+  function printSummary(){
+    const d = new Date().toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Christmas Summary – ${d}</title><style>${PRINT_CSS}</style></head><body><h1>Christmas Shopping Summary</h1><div class="det">As of ${esc(d)} · sorted by store · est. = estimated price, paid = actual price</div>${summaryTables()}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+    const w = window.open("", "_blank");
+    if(!w){ status("Your browser blocked the print window. Allow pop-ups for this site and try again.", true); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  }
+
+  function render(){
+    summary();
+    document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===view));
+    if(view==="summary"){
+      $("#list").innerHTML = items.length
+        ? `<div class="sumhead"><div class="det">Sorted by store · <b>est.</b> = estimate (not bought yet) · <b>paid</b> = actual price</div><button class="btn ghost" id="dlBtn">🖨 Print summary</button></div>${summaryTables()}`
+        : `<div class="empty">No items yet.</div>`;
+      const b = $("#dlBtn"); if(b) b.addEventListener("click", printSummary);
+      return;
+    }
+    const list = filtered();
+    if(!items.length){ $("#list").innerHTML = `<div class="empty">No items yet. Use <b>+ Add item</b> to start the list.</div>`; return; }
+    if(!list.length){ $("#list").innerHTML = `<div class="empty">Nothing matches this filter.</div>`; return; }
+    let body = "";
+    if(view==="store"){
+      const groups = {};
+      list.forEach(i=>{ const k = i.buyAt || (i.stores&&i.stores[0]) || "No store set"; (groups[k]=groups[k]||[]).push(i); });
+      Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length || a.localeCompare(b)).forEach(k=>{
+        const g = groups[k], open = g.filter(i=>!isBought(i));
+        const t = open.reduce((s,i)=>s+bestTotal(i),0);
+        body += `<tr class="group"><td colspan="11">${esc(k)} <span class="gsum">${open.length} to buy · ${money(t)} at best price</span></td></tr>` + g.map(row).join("");
+      });
+    } else if(view==="all"){
+      ["A","B"].forEach(g=>{ const gl=list.filter(i=>i.girl===g); if(gl.length) body += `<tr class="group"><td colspan="11">${NAMES[g]}</td></tr>`+gl.map(row).join(""); });
+    } else {
+      const cats = {};
+      list.forEach(i=>{ const k=i.category||"Other"; (cats[k]=cats[k]||[]).push(i); });
+      Object.keys(cats).forEach(k=>{ const t=cats[k].reduce((s,i)=>s+estTotal(i),0); body += `<tr class="group"><td colspan="11">${esc(k)} <span class="gsum">${cats[k].length} items · est. ${money(t)}</span></td></tr>`+cats[k].map(row).join(""); });
+    }
+    $("#list").innerHTML = `<table class="tbl">${HEAD}<tbody>${body}</tbody></table>`;
+  }
+
+  async function api(action, extra){
+    if(!API){ throw {error:"no_api", message:"The tracker isn't connected to its Google Sheet yet"}; }
+    const r = await fetch(API, {method:"POST", body: JSON.stringify(Object.assign({pass, action}, extra||{}))});
+    const j = await r.json();
+    if(!j.ok){ throw j; }
+    return j;
+  }
+  function errText(e){ return (e && (e.message || e.error)) || "network error"; }
+  function applyItem(it){ const k = items.findIndex(x=>x.id===it.id); if(k>=0) items[k]=it; else items.push(it); }
+  async function write(id, data){
+    const it = items.find(i=>i.id===id);
+    delete data.updatedAt;
+    if(it) Object.assign(it, data);
+    pending++; render(); status("Saving…");
+    try{ const res = await api("update", {id, fields:data}); applyItem(res.item); status("Saved · "+items.length+" items"); }
+    catch(e){ if(e && e.error==="bad_passcode"){ pending--; return lockOut("The passcode changed. Enter the new one."); }
+      status("Couldn't save: "+errText(e)+". Reloading the list.", true); setTimeout(load, 500); }
+    pending = Math.max(0, pending-1); render();
+  }
+
+  // inline edits
+  $("#list").addEventListener("change", e=>{
+    const el = e.target, f = el.dataset.f; if(!f) return;
+    const id = el.closest("tr").dataset.id, it = items.find(i=>i.id===id); if(!it) return;
+    let v = el.value;
+    if(f==="buyAt" && v==="__other"){
+      const td = el.parentNode;
+      el.style.display="none";
+      const box = document.createElement("div"); box.className="otherbox";
+      box.innerHTML = `<input type="text" placeholder="Store name" maxlength="60"><button type="button" class="btn sm">Save</button><button type="button" class="btn ghost sm">✕</button>`;
+      td.appendChild(box);
+      const inp = box.querySelector("input"); inp.focus();
+      const cancel = ()=>{ box.remove(); el.style.display=""; el.value = it.buyAt||""; };
+      const save = ()=>{ const name = inp.value.trim(); if(!name){ inp.focus(); return; }
+        const stores = Array.from(new Set([...(it.stores||[]), name]));
+        box.remove(); el.style.display="";
+        write(id, {buyAt:name, stores, updatedAt:new Date().toISOString()}); };
+      box.querySelector(".btn:not(.ghost)").addEventListener("click", save);
+      box.querySelector(".ghost").addEventListener("click", cancel);
+      inp.addEventListener("keydown", ev=>{ if(ev.key==="Enter") save(); if(ev.key==="Escape") cancel(); });
+      return;
+    }
+    if(f==="actualPrice") v = num(v);
+    const patch = {[f]: v};
+    if(f==="status" && v==="Not bought"){ /* keep other fields */ }
+    if(f==="box" && v && (it.status==="Not bought"||it.status==="Bought"||it.status==="Arrived"||!it.status)) patch.status = "Wrapped";
+    if(f==="boughtBy" && v && (!it.status||it.status==="Not bought")) patch.status = "Bought";
+    if(f==="actualPrice" && v!=null && (!it.status||it.status==="Not bought")) patch.status = "Bought";
+    patch.updatedAt = new Date().toISOString();
+    write(id, patch);
+  });
+  $("#list").addEventListener("click", e=>{ const b=e.target.closest("[data-edit]"); if(b) openModal(b.dataset.edit); });
+
+  document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{ view=b.dataset.v; try{localStorage.setItem("xmas_view",view);}catch(e){} render(); }));
+  $("#q").addEventListener("input", render);
+  $("#fstatus").addEventListener("change", render);
+
+  // modal
+  const frm = $("#frm");
+  function openModal(id){
+    if(readOnly) return;
+    editingId = id||null;
+    const it = id ? items.find(i=>i.id===id) : {girl:(view==="B"?"B":"A"), qty:1, category:"Beauty"};
+    $("#mTitle").textContent = id ? "Edit item" : "Add item";
+    $("#mDel").style.display = id ? "" : "none";
+    frm.girl.value = it.girl||"A"; frm.category.value = it.category||"Other";
+    frm.name.value = it.name||""; frm.details.value = it.details||"";
+    frm.qty.value = it.qty||1; frm.estPrice.value = num(it.estPrice)??"";
+    frm.priority.value = it.priority||""; frm.buyAt.value = it.buyAt||"";
+    frm.stores.value = (it.stores||[]).join(", "); frm.link.value = it.link||""; frm.notes.value = it.notes||"";
+    $("#modal").classList.add("on"); frm.name.focus();
+  }
+  const closeModal = ()=>{ $("#modal").classList.remove("on"); editingId=null; $("#mDel").dataset.confirm=""; $("#mDel").textContent="Delete"; };
+  $("#addBtn").addEventListener("click", ()=>openModal(null));
+  $("#mCancel").addEventListener("click", closeModal);
+  $("#modal").addEventListener("click", e=>{ if(e.target.id==="modal") closeModal(); });
+  $("#mSave").addEventListener("click", async ()=>{
+    if(!frm.name.value.trim()){ frm.name.focus(); return; }
+    const data = {
+      girl: frm.girl.value, category: frm.category.value, name: frm.name.value.trim(), details: frm.details.value.trim(),
+      qty: Math.max(1, parseInt(frm.qty.value)||1), estPrice: num(frm.estPrice.value), priority: frm.priority.value,
+      buyAt: frm.buyAt.value.trim(), stores: frm.stores.value.split(",").map(s=>s.trim()).filter(Boolean),
+      link: frm.link.value.trim(), notes: frm.notes.value.trim(), updatedAt: new Date().toISOString()
+    };
+    delete data.updatedAt;
+    const btn = $("#mSave"); btn.disabled = true; btn.textContent = "Saving…";
+    try{
+      if(editingId){
+        const old = items.find(i=>i.id===editingId);
+        if(old && num(old.estPrice)!==data.estPrice){ data.estNote = "Entered manually"; data.estVerified = true; }
+        const res = await api("update", {id:editingId, fields:data}); applyItem(res.item);
+      } else {
+        const res = await api("add", {item:data}); applyItem(res.item);
+      }
+      closeModal(); render(); status("Saved · "+items.length+" items");
+    }catch(e){ status("Couldn't save: "+errText(e), true); }
+    btn.disabled = false; btn.textContent = "Save";
+  });
+  $("#mDel").addEventListener("click", async ()=>{
+    const b=$("#mDel");
+    if(b.dataset.confirm!=="1"){ b.dataset.confirm="1"; b.textContent="Tap again to delete"; return; }
+    try{ await api("delete", {id:editingId}); const gone = editingId; items = items.filter(i=>i.id!==gone); closeModal(); render(); }catch(e){ status("Couldn't delete: "+errText(e), true); }
+  });
+
+  render();
+
+  // load + refresh
+  function showMeta(m){
+    const el = $("#syncbar");
+    if(!m || !m.lastSync){ el.style.display="none"; return; }
+    const doc = safeUrl(m.docUrl);
+    el.innerHTML = `<b>Abigail's list</b>${doc?` (<a href="${esc(doc)}" target="_blank" rel="noopener">her Google Doc</a>)`:""} last checked ${esc(String(m.lastSync).slice(0,10))} · ${esc(m.syncSummary||"No changes")}`;
+    el.style.display = "";
+  }
+  async function load(){
+    try{
+      const res = await api("list");
+      if(pending) return false;
+      items = res.items; lastLoad = Date.now(); showMeta(res.meta);
+      status("Up to date · "+items.length+" items · refreshes every 30 seconds");
+      render();
+      return true;
+    }catch(e){
+      if(e && e.error==="bad_passcode"){ lockOut("That passcode didn't work."); return false; }
+      if(e && e.error==="locked"){ lockOut(e.message); return false; }
+      status("Couldn't reach the list: "+errText(e)+". Retrying…", true);
+      return false;
+    }
+  }
+  function lockOut(msg){
+    pass = ""; try{ localStorage.removeItem("xmas_pass"); }catch(e){}
+    items = []; render();
+    $("#gateErr").textContent = msg || ""; $("#gate").classList.add("on"); $("#gatePass").focus();
+  }
+  async function unlock(){
+    const v = $("#gatePass").value.trim(); if(!v) return;
+    pass = v; $("#gateGo").disabled = true; $("#gateErr").textContent = "Checking…";
+    try{ await api("ping"); try{ localStorage.setItem("xmas_pass", pass); }catch(e){}
+      $("#gate").classList.remove("on"); $("#gateErr").textContent = ""; $("#gatePass").value = ""; load(); }
+    catch(e){ $("#gateErr").textContent = (e && e.error==="bad_passcode") ? "That passcode didn't work." : errText(e); pass = ""; }
+    $("#gateGo").disabled = false;
+  }
+  $("#gateGo").addEventListener("click", unlock);
+  $("#gateForm").addEventListener("submit", e=>{ e.preventDefault(); unlock(); });
+  $("#gatePass").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); unlock(); } });
+  $("#lockBtn").addEventListener("click", e=>{ e.preventDefault(); lockOut(""); });
+  setInterval(()=>{ if(pass && !pending && !document.hidden && !$("#modal").classList.contains("on") && !document.querySelector(".otherbox")) load(); }, 30000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && pass && Date.now()-lastLoad>15000) load(); });
+  try{ pass = localStorage.getItem("xmas_pass") || ""; }catch(e){}
+  if(!API){ $("#gateErr").textContent = "Setup isn't finished: the Google Sheet connection is missing."; }
+  if(pass){ $("#gate").classList.remove("on"); load(); } else { setTimeout(()=>$("#gatePass").focus(), 50); }
+})();
+</script>
+</body>
+</html>
