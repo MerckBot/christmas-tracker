@@ -132,6 +132,36 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
 .tag.paid{color:var(--green);font-weight:700}
 .stbl tr.bought .s-item{text-decoration:line-through;text-decoration-color:rgba(29,36,33,.35);color:var(--muted)}
 @media (max-width:600px){.sumsec{padding:10px;overflow-x:auto}.stbl td,.stbl th{padding:5px 4px;font-size:12px}.s-store{white-space:normal;max-width:70px}.stbl .det{font-size:10px}}
+.qsec{padding:10px 14px}
+.q-store{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--green);margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.q-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid #f0f2f0}
+.q-item{font-size:14px;line-height:1.35;flex:1;min-width:0}
+.q-row.bought .q-item{text-decoration:line-through;text-decoration-color:rgba(29,36,33,.35);color:var(--muted)}
+.q-box{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;background:var(--gold-l);color:var(--gold);border-radius:4px;padding:0 5px;vertical-align:1px;text-decoration:none}
+.q-st{flex:none;font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.q-no{background:#f0f2f0;color:var(--muted)}
+.q-bought{background:var(--blue-l);color:var(--blue)}
+.q-arrived{background:var(--gold-l);color:var(--gold)}
+.q-wrapped{background:var(--green-l);color:var(--green)}
+@media (max-width:700px){
+  header{padding:14px 14px 10px} header h1{font-size:18px}
+  .wrap{padding:0 10px 40px}
+  .summary{gap:8px;margin:8px 0}
+  .sumcard{padding:10px 12px}
+  .kpi .v{font-size:16px}
+  .toolbar input[type=search]{min-width:0;flex-basis:100%}
+  .stbl thead{display:none}
+  .stbl,.stbl tbody,.stbl tfoot{display:block}
+  .stbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .stbl td{border:0!important;padding:0!important}
+  .stbl td.s-store{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--green);max-width:none}
+  .stbl td.s-store:empty{display:none}
+  .stbl td.s-item{font-size:14px}
+  .stbl td.s-price{text-align:right}
+  .stbl td.s-box{grid-column:1/-1;font-size:11px;color:var(--gold);font-weight:700}
+  .stbl td.s-box:empty{display:none}
+  .stbl tfoot tr{border-top:2px solid var(--green);border-bottom:0;margin-top:4px}
+}
 @media print{header,.toolbar,.summary,.status-bar,.syncbar,.foot,.sumhead .btn{display:none!important}.sumsec{border:0;padding:0}body{background:#fff}}
 .foot{font-size:11px;color:var(--muted);margin-top:16px;line-height:1.5}
 </style>
@@ -149,6 +179,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   <div class="toolbar">
     <div class="tabs" id="tabs">
       <button data-v="summary">Summary</button>
+      <button data-v="phone">Quick list</button>
       <button data-v="A">Abigail</button>
       <button data-v="B">Annabelle</button>
       <button data-v="store">By store</button>
@@ -213,7 +244,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   const NAMES = {A:"Abigail",B:"Annabelle"};
   let items = [], view = "summary", readOnly = false, editingId = null, pass = "", pending = 0, lastLoad = 0;
   const API = window.TRACKER_API || "";
-  try{ const v = localStorage.getItem("xmas_view"); if(v) view = v; }catch(e){}
+  try{ const v = localStorage.getItem("xmas_view"); if(v) view = v; else if(window.innerWidth < 700) view = "phone"; }catch(e){ if(window.innerWidth < 700) view = "phone"; }
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -344,9 +375,29 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     w.document.open(); w.document.write(html); w.document.close();
   }
 
+  const STATUS_CLS = {"Not bought":"q-no","Bought":"q-bought","Arrived":"q-arrived","Wrapped":"q-wrapped"};
+  function quickList(){
+    return ["A","B"].map(g=>{
+      const rows = summaryRows(g);
+      const left = rows.filter(i=>!isBought(i)).length;
+      let last = null, body = "";
+      rows.forEach(i=>{
+        const st = storeOf(i);
+        if(st!==last){ body += `<div class="q-store">${esc(st)}</div>`; last = st; }
+        const s = i.status||"Not bought";
+        body += `<div class="q-row${isBought(i)?" bought":""}"><div class="q-item">${esc(i.name)}${i.details?`<span class="det"> · ${esc(i.details)}</span>`:""}${i.box?`<span class="q-box">${esc(i.box)}</span>`:""}</div><span class="q-st ${STATUS_CLS[s]||"q-no"}">${esc(s)}</span></div>`;
+      });
+      return `<section class="sumsec qsec"><h2>${NAMES[g]} <span class="det">${left} still to buy · ${rows.length} items</span></h2>${body||'<div class="empty">No items yet.</div>'}</section>`;
+    }).join("");
+  }
+
   function render(){
     summary();
     document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===view));
+    if(view==="phone"){
+      $("#list").innerHTML = items.length ? quickList() : `<div class="empty">No items yet.</div>`;
+      return;
+    }
     if(view==="summary"){
       $("#list").innerHTML = items.length
         ? `<div class="sumhead"><div class="det">Sorted by store · <b>est.</b> = estimate (not bought yet) · <b>paid</b> = actual price</div><button class="btn ghost" id="dlBtn">🖨 Print summary</button></div>${summaryTables()}`
@@ -421,7 +472,6 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     if(f==="actualPrice") v = num(v);
     const patch = {[f]: v};
     if(f==="status" && v==="Not bought"){ /* keep other fields */ }
-    if(f==="box" && v && (it.status==="Not bought"||it.status==="Bought"||it.status==="Arrived"||!it.status)) patch.status = "Wrapped";
     if(f==="boughtBy" && v && (!it.status||it.status==="Not bought")) patch.status = "Bought";
     if(f==="actualPrice" && v!=null && (!it.status||it.status==="Not bought")) patch.status = "Bought";
     patch.updatedAt = new Date().toISOString();
