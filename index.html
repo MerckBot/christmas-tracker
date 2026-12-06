@@ -16,7 +16,9 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Open Sans",system-ui,sans-serif;font-size:14px}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--blue)}
-header{background:var(--green);color:#fff;padding:18px 20px 14px}
+header{background:var(--green);color:#fff;padding:18px 20px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sheetlink{flex:none;color:#fff;text-decoration:none;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.55);border-radius:6px;padding:6px 10px;white-space:nowrap}
+.sheetlink:hover{background:rgba(255,255,255,.12)}
 header h1{margin:0;font-weight:300;font-size:22px;letter-spacing:.2px}
 header h1 b{font-weight:700}
 header .sub{opacity:.8;font-size:12px;margin-top:4px}
@@ -180,8 +182,11 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
 </head>
 <body>
 <header>
+  <div>
   <h1>Christmas Shopping · <b>Abigail &amp; Annabelle</b></h1>
   <div class="sub">Shared tracker · sale prices checked daily ~6 AM ET · <a href="#" id="lockBtn" style="color:#cfe3d8">lock</a></div>
+  </div>
+  <a class="sheetlink" id="sheetLink" href="#" target="_blank" rel="noopener" style="display:none">📊 Google Sheet</a>
 </header>
 <div class="wrap">
   <div id="status" class="status-bar">Loading…</div>
@@ -628,6 +633,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   setInterval(()=>{ if(pass && !pending && !document.hidden && !$("#modal").classList.contains("on") && !document.querySelector(".otherbox")) load(); }, 30000);
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && pass && Date.now()-lastLoad>15000) load(); });
   try{ pass = localStorage.getItem("xmas_pass") || ""; }catch(e){}
+  if(window.TRACKER_SHEET && safeUrl(window.TRACKER_SHEET)){ const sl=$("#sheetLink"); sl.href=window.TRACKER_SHEET; sl.style.display=""; }
   if(!API){ $("#gateErr").textContent = "Setup isn't finished: the Google Sheet connection is missing."; }
   if(pass){ $("#gate").classList.remove("on"); load(); } else { setTimeout(()=>$("#gatePass").focus(), 50); }
 })();
