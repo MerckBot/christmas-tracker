@@ -155,6 +155,9 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
 .bx-row .bx-p{white-space:nowrap;text-align:right}
 .bx-tot{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid var(--green);padding-top:4px;margin-top:2px;font-size:13px}
 .tag.plan{color:var(--gold);font-weight:700}
+.bx-sel{font-size:12px;padding:1px 2px;margin-left:6px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--gold);font-weight:700;max-width:70px}
+.unboxed{margin-top:12px;border:1px dashed var(--gold);border-radius:8px;padding:8px 10px;background:var(--gold-l)}
+.unboxed h3{margin:0 0 4px;font-size:13px;color:var(--gold)}
 .boxline{font-size:13px;margin:-2px 0 8px;color:var(--ink,#1d2421)}
 @media (max-width:700px){
   header{padding:14px 14px 10px} header h1{font-size:18px}
@@ -396,7 +399,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     }).join("");
   }
   const PRINT_CSS = `body{font-family:"Open Sans",Arial,sans-serif;color:#1d2421;margin:24px;font-size:12px}h1{font-weight:300;font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px;color:#1f5c45}.det{color:#66706b;font-size:11px;font-weight:400}.stbl{width:100%;border-collapse:collapse}.stbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#66706b;border-bottom:2px solid #1f5c45;padding:5px 6px}.stbl td{padding:5px 6px;border-bottom:1px solid #e3e6e3;vertical-align:top}.stbl tr.sfirst td{border-top:1px solid #b9c4be}.s-store{font-weight:700;white-space:nowrap}.s-price,.s-box{white-space:nowrap}.stbl tfoot td{font-weight:700;border-top:2px solid #1f5c45;border-bottom:0}.tag{font-size:9px;color:#66706b;text-transform:uppercase}.tag.paid{color:#1f5c45;font-weight:700}.stbl tr.bought .s-item{text-decoration:line-through;text-decoration-color:rgba(29,36,33,.35);color:#66706b}.num{font-variant-numeric:tabular-nums}section{page-break-inside:auto}tr{page-break-inside:avoid}`;
-  const BOX_PRINT_CSS = `.boxline{margin:0 0 8px}.boxgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.boxcard{border:1px solid #b9c4be;border-radius:6px;padding:6px 8px;page-break-inside:avoid}.boxcard h3{margin:0 0 4px;font-size:13px;color:#a77b12;display:flex;justify-content:space-between}.bx-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #e3e6e3}.bx-p{white-space:nowrap}.bx-tot{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid #1f5c45;padding-top:3px}.tag.plan{color:#a77b12;font-weight:700}`;
+  const BOX_PRINT_CSS = `.boxline{margin:0 0 8px}.boxgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.boxcard{border:1px solid #b9c4be;border-radius:6px;padding:6px 8px;page-break-inside:avoid}.boxcard h3{margin:0 0 4px;font-size:13px;color:#a77b12;display:flex;justify-content:space-between}.bx-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #e3e6e3}.bx-p{white-space:nowrap}.bx-tot{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid #1f5c45;padding-top:3px}.tag.plan{color:#a77b12;font-weight:700}.unboxed{margin-top:10px;border:1px dashed #a77b12;border-radius:6px;padding:6px 8px}.unboxed h3{margin:0 0 4px;font-size:13px;color:#a77b12}`;
   function printPage(title, sub, body){
     const d = new Date().toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)} – ${d}</title><style>${PRINT_CSS}${BOX_PRINT_CSS}</style></head><body><h1>${esc(title)}</h1><div class="det">As of ${esc(d)} · ${sub}</div>${body}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
@@ -407,24 +410,33 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   const printSummary = ()=>printPage("Christmas Shopping Summary", "sorted by store · est. = estimated price, paid = actual price", summaryTables());
   const printBoxes = ()=>printPage("Christmas Boxes", "Josh &amp; Liz items · planned = box picked, not bought yet", boxTables());
 
-  function boxTables(){
+  function boxSel(i, interactive){
+    if(!interactive) return "";
+    return `<select class="bx-sel" data-f="box" title="Move to box"${readOnly?" disabled":""}>${opts(BOXES(i.girl==="B"?"B":"A"), i.box||"", "—")}</select>`;
+  }
+  function boxTables(interactive){
     return ["A","B"].map(g=>{
       const its = boxed(g), groups = {};
       its.forEach(i=>{ (groups[i.box]=groups[i.box]||[]).push(i); });
       const keys = Object.keys(groups).sort((a,b)=>boxNum(a)-boxNum(b));
       const unboxed = items.filter(i=>i.girl===g && !i.box && boxOk(i) && active(i)).length;
+      const loose = items.filter(i=>i.girl===g && !i.box && boxOk(i) && active(i) && isBought(i)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+      const looseHtml = loose.length ? `<div class="unboxed"><h3>Bought, not in a box yet · ${loose.length}</h3>${loose.map(i=>
+          `<div class="bx-row" data-id="${esc(i.id)}"><div class="bx-nm">${esc(i.name)}${i.details?` <span class="det">· ${esc(i.details)}</span>`:""}${qty(i)>1?` <span class="det">×${qty(i)}</span>`:""}
+            <div><span class="tag paid">${esc(i.status)}</span>${i.boughtBy?` <span class="det">· ${esc(i.boughtBy)}</span>`:""}${boxSel(i, interactive)}</div></div>
+            <div class="bx-p">${priceCell(i)}</div></div>`).join("")}</div>` : "";
       const cards = keys.map(k=>{
         const rows = groups[k].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
         const tot = rows.reduce((s,i)=>s+(isBought(i)&&num(i.actualPrice)!=null?num(i.actualPrice):estTotal(i)),0);
         return `<div class="boxcard"><h3><span>${isSS(k)?`🧦 Stocking (${esc(k)})`:`Box ${esc(k)}`}</span><span class="det">${rows.length} item${rows.length===1?"":"s"}</span></h3>${rows.map(i=>
-          `<div class="bx-row"><div class="bx-nm">${esc(i.name)}${i.details?` <span class="det">· ${esc(i.details)}</span>`:""}${qty(i)>1?` <span class="det">×${qty(i)}</span>`:""}
-            <div>${isBought(i)?`<span class="tag paid">${esc(i.status)}</span>`:`<span class="tag plan">Planned</span>`}${i.boughtBy?` <span class="det">· ${esc(i.boughtBy)}</span>`:""}</div></div>
+          `<div class="bx-row" data-id="${esc(i.id)}"><div class="bx-nm">${esc(i.name)}${i.details?` <span class="det">· ${esc(i.details)}</span>`:""}${qty(i)>1?` <span class="det">×${qty(i)}</span>`:""}
+            <div>${isBought(i)?`<span class="tag paid">${esc(i.status)}</span>`:`<span class="tag plan">Planned</span>`}${i.boughtBy?` <span class="det">· ${esc(i.boughtBy)}</span>`:""}${boxSel(i, interactive)}</div></div>
             <div class="bx-p">${priceCell(i)}</div></div>`).join("")}
           <div class="bx-tot"><span>Box total</span><span class="num">${money(tot)}</span></div></div>`;
       }).join("");
       return `<section class="sumsec"><h2>${NAMES[g]} <span class="det">${keys.filter(k=>!isSS(k)).length} box${keys.filter(k=>!isSS(k)).length===1?"":"es"}${keys.some(isSS)?" + stocking":""} · ${its.length} items</span></h2>
         ${unboxed?`<div class="boxline det">${unboxed} item${unboxed===1?"":"s"} still without a box</div>`:""}
-        ${cards?`<div class="boxgrid">${cards}</div>`:`<div class="empty">No boxes assigned yet.</div>`}</section>`;
+        ${cards?`<div class="boxgrid">${cards}</div>`:`<div class="empty">No boxes assigned yet.</div>`}${looseHtml}</section>`;
     }).join("");
   }
 
@@ -452,7 +464,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
       return;
     }
     if(view==="boxes"){
-      $("#list").innerHTML = `<div class="sumhead"><div class="det">Josh &amp; Liz items by box · <b>Planned</b> = box picked, not bought yet</div><button class="btn ghost" id="dlBtn">🖨 Print boxes</button></div>${boxTables()}`;
+      $("#list").innerHTML = `<div class="sumhead"><div class="det">Josh &amp; Liz items by box · <b>Planned</b> = box picked, not bought yet</div><button class="btn ghost" id="dlBtn">🖨 Print boxes</button></div>${boxTables(true)}`;
       $("#dlBtn").addEventListener("click", printBoxes);
       return;
     }
@@ -508,7 +520,8 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   // inline edits
   $("#list").addEventListener("change", e=>{
     const el = e.target, f = el.dataset.f; if(!f) return;
-    const id = el.closest("tr").dataset.id, it = items.find(i=>i.id===id); if(!it) return;
+    const host = el.closest("[data-id]"); if(!host) return;
+    const id = host.dataset.id, it = items.find(i=>i.id===id); if(!it) return;
     let v = el.value;
     if(f==="buyAt" && v==="__other"){
       const td = el.parentNode;
