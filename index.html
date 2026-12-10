@@ -213,7 +213,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   <div id="list"></div>
   <div class="foot">
     <b>Est.</b> = regular price per item × qty. Gold notes mean a rough estimate that still needs checking. <b>Best price found</b> is updated by the daily sale check. It suggests only and never buys anything.
-    <b>Spent</b> and <b>Boxes to open</b> count only items bought by Josh or Liz (plus planned box picks). Items bought by Mimi, Nanny or Jeremy don't get a box.
+    <b>Spent</b> and <b>Boxes to open</b> count only items bought by Josh or Liz (plus planned box picks). <b>SSA</b>/<b>SSB</b> = stocking stuffers, listed separately and not counted as boxes. Items bought by Mimi, Nanny or Jeremy don't get a box.
   </div>
 </div>
 
@@ -257,7 +257,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
 (function(){
   const PEOPLE = ["Josh","Liz","Mimi","Nanny","Jeremy"];
   const STAGES = ["Not bought","Bought","Arrived","Wrapped"];
-  const BOXES = n => Array.from({length:12},(_, i)=>n+(i+1));
+  const BOXES = n => [...Array.from({length:12},(_, i)=>n+(i+1)), "SS"+n];   // SSA / SSB = stocking stuffers
   const NAMES = {A:"Abigail",B:"Annabelle"};
   let items = [], view = "summary", readOnly = false, editingId = null, pass = "", pending = 0, lastLoad = 0;
   const API = window.TRACKER_API || "";
@@ -276,8 +276,9 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   const boxOk = it => !it.boughtBy || OURS.includes(it.boughtBy);   // Mimi/Nanny/Jeremy items never get a box
   const active = it => !(it.listStatus==="removed" && !isBought(it));
   const boxed = g => items.filter(i=>i.girl===g && i.box && boxOk(i) && active(i));
-  const boxNum = b => parseInt(String(b).slice(1))||0;
-  const boxStats = g => { const its = boxed(g); return {boxes:new Set(its.map(i=>i.box)).size, items:its.length, planned:its.filter(i=>!isBought(i)).length}; };
+  const isSS = b => /^SS[AB]$/.test(String(b));
+  const boxNum = b => isSS(b) ? 99 : (parseInt(String(b).slice(1))||0);
+  const boxStats = g => { const all = boxed(g), its = all.filter(i=>!isSS(i.box)); return {boxes:new Set(its.map(i=>i.box)).size, items:its.length, planned:its.filter(i=>!isBought(i)).length, ss:all.length-its.length}; };
   const status = (t, warn) => { const el=$("#status"); el.textContent=t||""; el.className="status-bar"+(warn?" warn":""); };
   const safeUrl = u => /^https?:\/\//i.test(u||"") ? u : "";
 
@@ -297,7 +298,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
           <div class="kpi"><div class="v num">${money(est)}</div><div class="l">Est. budget</div></div>
           <div class="kpi"><div class="v num save">${money(best)}</div><div class="l">At best prices</div></div>
           <div class="kpi"><div class="v num ${spent>est&&est>0?"over":""}">${money(spent)}</div><div class="l">Spent · Josh &amp; Liz${spentActual?"":" (some est.)"}</div></div>
-          <div class="kpi"><div class="v num">${bs.boxes}</div><div class="l">Boxes to open · ${bs.items} items${bs.planned?` (${bs.planned} planned)`:""}</div></div>
+          <div class="kpi"><div class="v num">${bs.boxes}</div><div class="l">Boxes to open · ${bs.items} item${bs.items===1?"":"s"}${bs.planned?` (${bs.planned} planned)`:""}${bs.ss?` · ${bs.ss} in stocking`:""}</div></div>
           <div class="kpi"><div class="v num">${nb}/${its.length}</div><div class="l">Bought · ${nw} wrapped</div></div>
         </div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
     }).join("");
@@ -389,7 +390,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
       const paid = rows.filter(i=>isBought(i)&&num(i.actualPrice)!=null).reduce((s,i)=>s+num(i.actualPrice),0);
       const bs = boxStats(g);
       return `<section class="sumsec"><h2>${NAMES[g]} <span class="det">${rows.length} items</span></h2>
-        <div class="boxline"><b>${bs.boxes}</b> box${bs.boxes===1?"":"es"} to open · ${bs.items} item${bs.items===1?"":"s"} boxed${bs.planned?` (${bs.planned} planned)`:""} <span class="det">· Josh &amp; Liz items only</span></div>
+        <div class="boxline"><b>${bs.boxes}</b> box${bs.boxes===1?"":"es"} to open · ${bs.items} item${bs.items===1?"":"s"} boxed${bs.planned?` (${bs.planned} planned)`:""}${bs.ss?` · ${bs.ss} stocking stuffer${bs.ss===1?"":"s"}`:""} <span class="det">· Josh &amp; Liz items only</span></div>
         ${rows.length?`<table class="stbl"><thead><tr><th>Store</th><th>Item</th><th>Price</th><th>Box</th></tr></thead><tbody>${body}</tbody>
         <tfoot><tr><td colspan="2">Total</td><td class="s-price"><span class="num">${money(est+paid)}</span><div class="det">${money(paid)} paid · ${money(est)} est.</div></td><td></td></tr></tfoot></table>`:`<div class="empty">No items yet.</div>`}</section>`;
     }).join("");
@@ -415,13 +416,13 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
       const cards = keys.map(k=>{
         const rows = groups[k].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
         const tot = rows.reduce((s,i)=>s+(isBought(i)&&num(i.actualPrice)!=null?num(i.actualPrice):estTotal(i)),0);
-        return `<div class="boxcard"><h3><span>Box ${esc(k)}</span><span class="det">${rows.length} item${rows.length===1?"":"s"}</span></h3>${rows.map(i=>
+        return `<div class="boxcard"><h3><span>${isSS(k)?`🧦 Stocking (${esc(k)})`:`Box ${esc(k)}`}</span><span class="det">${rows.length} item${rows.length===1?"":"s"}</span></h3>${rows.map(i=>
           `<div class="bx-row"><div class="bx-nm">${esc(i.name)}${i.details?` <span class="det">· ${esc(i.details)}</span>`:""}${qty(i)>1?` <span class="det">×${qty(i)}</span>`:""}
             <div>${isBought(i)?`<span class="tag paid">${esc(i.status)}</span>`:`<span class="tag plan">Planned</span>`}${i.boughtBy?` <span class="det">· ${esc(i.boughtBy)}</span>`:""}</div></div>
             <div class="bx-p">${priceCell(i)}</div></div>`).join("")}
           <div class="bx-tot"><span>Box total</span><span class="num">${money(tot)}</span></div></div>`;
       }).join("");
-      return `<section class="sumsec"><h2>${NAMES[g]} <span class="det">${keys.length} box${keys.length===1?"":"es"} · ${its.length} items</span></h2>
+      return `<section class="sumsec"><h2>${NAMES[g]} <span class="det">${keys.filter(k=>!isSS(k)).length} box${keys.filter(k=>!isSS(k)).length===1?"":"es"}${keys.some(isSS)?" + stocking":""} · ${its.length} items</span></h2>
         ${unboxed?`<div class="boxline det">${unboxed} item${unboxed===1?"":"s"} still without a box</div>`:""}
         ${cards?`<div class="boxgrid">${cards}</div>`:`<div class="empty">No boxes assigned yet.</div>`}</section>`;
     }).join("");
