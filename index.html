@@ -139,6 +139,10 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
 .q-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid #f0f2f0}
 .q-item{font-size:14px;line-height:1.35;flex:1;min-width:0}
 .q-row.bought .q-item{text-decoration:line-through;text-decoration-color:rgba(29,36,33,.35);color:var(--muted)}
+.q-row.skip .q-item,.stbl tr.skip .s-item{text-decoration:line-through double;text-decoration-color:var(--red);color:#9aa19d;font-style:italic}
+.q-skip{background:var(--red-l);color:var(--red)}
+tr.skip td{opacity:.6}
+td select.st-Skip{color:var(--red);font-weight:600}
 .q-box{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;background:var(--gold-l);color:var(--gold);border-radius:4px;padding:0 5px;vertical-align:1px;text-decoration:none}
 .q-st{flex:none;font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
 .q-no{background:#f0f2f0;color:var(--muted)}
@@ -221,7 +225,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     <select id="fstatus">
       <option value="">All statuses</option>
       <option value="open">Still to buy</option>
-      <option>Not bought</option><option>Bought</option><option>Arrived</option><option>Wrapped</option>
+      <option>Not bought</option><option>Bought</option><option>Arrived</option><option>Wrapped</option><option>Not getting</option>
     </select>
     <button class="btn" id="addBtn">+ Add item</button>
   </div>
@@ -271,7 +275,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
 <script>
 (function(){
   const PEOPLE = ["Josh","Liz","Mimi","Nanny","Jeremy"];
-  const STAGES = ["Not bought","Bought","Arrived","Wrapped"];
+  const STAGES = ["Not bought","Bought","Arrived","Wrapped","Not getting"];
   const BOXES = n => [...Array.from({length:12},(_, i)=>n+(i+1)), "SS"+n];   // SSA / SSB = stocking stuffers
   const NAMES = {A:"Abigail",B:"Annabelle"};
   let items = [], view = "summary", readOnly = false, editingId = null, pass = "", pending = 0, lastLoad = 0;
@@ -286,9 +290,10 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
   const estTotal = it => (num(it.estPrice)||0) * qty(it);
   const bestEach = it => { const e=num(it.estPrice), s=it.sale&&num(it.sale.price); return (s!=null && (e==null||s<e)) ? s : e; };
   const bestTotal = it => (bestEach(it)||0) * qty(it);
-  const isBought = it => it.status && it.status !== "Not bought";
+  const isSkip = it => it.status === "Not getting";   // won't be purchased: out of budget and counts
+  const isBought = it => !!it.status && it.status !== "Not bought" && !isSkip(it);
   const OURS = ["Josh","Liz"];
-  const boxOk = it => !it.boughtBy || OURS.includes(it.boughtBy);   // Mimi/Nanny/Jeremy items never get a box
+  const boxOk = it => !isSkip(it) && (!it.boughtBy || OURS.includes(it.boughtBy));   // Mimi/Nanny/Jeremy items never get a box
   const active = it => !(it.listStatus==="removed" && !isBought(it));
   const boxed = g => items.filter(i=>i.girl===g && i.box && boxOk(i) && active(i));
   const isSS = b => /^SS[AB]$/.test(String(b));
@@ -299,7 +304,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
 
   function summary(){
     const html = ["A","B"].map(g=>{
-      const its = items.filter(i=>i.girl===g && !(i.listStatus==="removed" && !isBought(i)));
+      const its = items.filter(i=>i.girl===g && !(i.listStatus==="removed" && !isBought(i)) && !isSkip(i));
       const est = its.reduce((s,i)=>s+estTotal(i),0);
       const best = its.reduce((s,i)=>s+bestTotal(i),0);
       const ours = its.filter(i=>isBought(i) && OURS.includes(i.boughtBy));
@@ -324,7 +329,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     const q = $("#q").value.trim().toLowerCase(), fs = $("#fstatus").value;
     return items.filter(i=>{
       if((view==="A"||view==="B") && i.girl!==view) return false;
-      if(fs==="open" && isBought(i)) return false;
+      if(fs==="open" && (isBought(i) || isSkip(i))) return false;
       if(fs && fs!=="open" && (i.status||"Not bought")!==fs) return false;
       if(q){ const hay=[i.name,i.details,i.notes,i.buyAt,(i.stores||[]).join(" ")].join(" ").toLowerCase(); if(!hay.includes(q)) return false; }
       return true;
@@ -362,7 +367,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     const boxList = BOXES(it.girl==="B"?"B":"A");
     const stores = (it.stores||[]);
     const buyOpts = Array.from(new Set([...(it.buyAt?[it.buyAt]:[]), ...stores]));
-    return `<tr class="${st==="Wrapped"?"done":""}${it.listStatus==="removed"?" removed":""}" data-id="${esc(it.id)}">
+    return `<tr class="${st==="Wrapped"?"done":""}${it.listStatus==="removed"?" removed":""}${st==="Not getting"?" skip":""}" data-id="${esc(it.id)}">
       <td class="c-item"><div class="nm">${girlB}${pr}${stk}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(it.name)}</a>`:esc(it.name)}</div>
         ${it.details?`<div class="det">${esc(it.details)}</div>`:""}${it.notes?`<div class="det">📝 ${esc(it.notes)}</div>`:""}${it.changeNote?`<div class="det chg">🔄 ${esc(it.changeNote)}</div>`:""}</td>
       <td class="c-qty num"><span class="lbl">Qty</span>${q}</td>
@@ -371,10 +376,10 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
       <td class="c-sale sale"><span class="lbl">Best price found</span>${saleHtml}</td>
       <td class="c-stores"><span class="lbl">Available at</span><div class="chips">${stores.map(x=>`<span class="chip">${esc(x)}</span>`).join("")||'<span class="det">—</span>'}</div></td>
       <td class="c-buy"><span class="lbl">Buy at</span><select data-f="buyAt"${d}>${opts(buyOpts, it.buyAt||"", "—")}<option value="__other">Other…</option></select></td>
-      <td class="c-status"><span class="lbl">Status</span><select data-f="status" class="st-${st.split(" ")[0]}"${d}>${opts(STAGES, st)}</select></td>
+      <td class="c-status"><span class="lbl">Status</span><select data-f="status" class="st-${st==="Not getting"?"Skip":st.split(" ")[0]}"${d}>${opts(STAGES, st)}</select></td>
       <td class="c-by"><span class="lbl">Bought by</span><select data-f="boughtBy"${d}>${opts(PEOPLE, it.boughtBy||"", "—")}</select></td>
       <td class="c-act"><span class="lbl">Actual paid</span><input class="money num" data-f="actualPrice" type="number" step="0.01" min="0" inputmode="decimal" value="${num(it.actualPrice)??""}" placeholder="$"${d}></td>
-      <td class="c-box"><span class="lbl">Box</span>${boxOk(it)?`<select data-f="box"${d}>${opts(boxList, it.box||"", "—")}</select>`:`<span class="det" title="Only Josh and Liz items go in boxes">No box (${esc(it.boughtBy)})</span>`}</td>
+      <td class="c-box"><span class="lbl">Box</span>${boxOk(it)?`<select data-f="box"${d}>${opts(boxList, it.box||"", "—")}</select>`:`<span class="det" title="Only Josh and Liz items that will be bought go in boxes">No box (${isSkip(it)?"not getting":esc(it.boughtBy)})</span>`}</td>
       <td class="c-edit">${readOnly?"":`<button class="edit" data-edit="${esc(it.id)}" title="Edit">✎</button>`}</td>
     </tr>`;
   }
@@ -397,20 +402,20 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
       let lastStore = null, body = "";
       rows.forEach(i=>{
         const st = storeOf(i), first = st!==lastStore; lastStore = st;
-        body += `<tr class="${first?"sfirst":""}${isBought(i)?" bought":""}"><td class="s-store">${first?esc(st):""}</td>
+        body += `<tr class="${first?"sfirst":""}${isBought(i)?" bought":""}${isSkip(i)?" skip":""}"><td class="s-store">${first?esc(st):""}</td>
           <td class="s-item">${esc(i.name)}${i.details?` <span class="det">· ${esc(i.details)}</span>`:""}${qty(i)>1?` <span class="det">×${qty(i)}</span>`:""}</td>
-          <td class="s-price">${priceCell(i)}</td><td class="s-box">${esc(i.box||"")}</td></tr>`;
+          <td class="s-price">${isSkip(i)?`<span class="tag" style="color:var(--red)">Not getting</span>`:priceCell(i)}</td><td class="s-box">${esc(i.box||"")}</td></tr>`;
       });
-      const est = rows.filter(i=>!(isBought(i)&&num(i.actualPrice)!=null)).reduce((s,i)=>s+estTotal(i),0);
+      const est = rows.filter(i=>!isSkip(i) && !(isBought(i)&&num(i.actualPrice)!=null)).reduce((s,i)=>s+estTotal(i),0);
       const paid = rows.filter(i=>isBought(i)&&num(i.actualPrice)!=null).reduce((s,i)=>s+num(i.actualPrice),0);
       const bs = boxStats(g);
-      return `<section class="sumsec"><h2>${NAMES[g]} <span class="det">${rows.length} items</span></h2>
+      return `<section class="sumsec"><h2>${NAMES[g]} <span class="det">${rows.filter(i=>!isSkip(i)).length} items${rows.some(isSkip)?` · ${rows.filter(isSkip).length} not getting`:""}</span></h2>
         <div class="boxline"><b>${bs.boxes}</b> box${bs.boxes===1?"":"es"} to open · ${bs.items} item${bs.items===1?"":"s"} boxed${bs.planned?` (${bs.planned} planned)`:""}${bs.ss?` · ${bs.ss} stocking stuffer${bs.ss===1?"":"s"}`:""} <span class="det">· Josh &amp; Liz items only</span></div>
         ${rows.length?`<table class="stbl"><thead><tr><th>Store</th><th>Item</th><th>Price</th><th>Box</th></tr></thead><tbody>${body}</tbody>
         <tfoot><tr><td colspan="2">Total</td><td class="s-price"><span class="num">${money(est+paid)}</span><div class="det">${money(paid)} paid · ${money(est)} est.</div></td><td></td></tr></tfoot></table>`:`<div class="empty">No items yet.</div>`}</section>`;
     }).join("");
   }
-  const PRINT_CSS = `body{font-family:"Open Sans",Arial,sans-serif;color:#1d2421;margin:24px;font-size:12px}h1{font-weight:300;font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px;color:#1f5c45}.det{color:#66706b;font-size:11px;font-weight:400}.stbl{width:100%;border-collapse:collapse}.stbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#66706b;border-bottom:2px solid #1f5c45;padding:5px 6px}.stbl td{padding:5px 6px;border-bottom:1px solid #e3e6e3;vertical-align:top}.stbl tr.sfirst td{border-top:1px solid #b9c4be}.s-store{font-weight:700;white-space:nowrap}.s-price,.s-box{white-space:nowrap}.stbl tfoot td{font-weight:700;border-top:2px solid #1f5c45;border-bottom:0}.tag{font-size:9px;color:#66706b;text-transform:uppercase}.tag.paid{color:#1f5c45;font-weight:700}.stbl tr.bought .s-item{text-decoration:line-through;text-decoration-color:rgba(29,36,33,.35);color:#66706b}.num{font-variant-numeric:tabular-nums}section{page-break-inside:auto}tr{page-break-inside:avoid}`;
+  const PRINT_CSS = `body{font-family:"Open Sans",Arial,sans-serif;color:#1d2421;margin:24px;font-size:12px}h1{font-weight:300;font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px;color:#1f5c45}.det{color:#66706b;font-size:11px;font-weight:400}.stbl{width:100%;border-collapse:collapse}.stbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#66706b;border-bottom:2px solid #1f5c45;padding:5px 6px}.stbl td{padding:5px 6px;border-bottom:1px solid #e3e6e3;vertical-align:top}.stbl tr.sfirst td{border-top:1px solid #b9c4be}.s-store{font-weight:700;white-space:nowrap}.s-price,.s-box{white-space:nowrap}.stbl tfoot td{font-weight:700;border-top:2px solid #1f5c45;border-bottom:0}.tag{font-size:9px;color:#66706b;text-transform:uppercase}.tag.paid{color:#1f5c45;font-weight:700}.stbl tr.bought .s-item{text-decoration:line-through;text-decoration-color:rgba(29,36,33,.35);color:#66706b}.stbl tr.skip .s-item{text-decoration:line-through double;text-decoration-color:#b3322b;color:#9aa19d;font-style:italic}.num{font-variant-numeric:tabular-nums}section{page-break-inside:auto}tr{page-break-inside:avoid}`;
   const BOX_PRINT_CSS = `.boxline{margin:0 0 8px}.boxpair{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:stretch}.bx-head h2{margin:0}.bx-span{grid-column:1/-1}.bx-body{flex:1}.boxcard{border:1px solid #b9c4be;border-radius:6px;padding:6px 8px;page-break-inside:avoid;display:flex;flex-direction:column}.boxcard.empty-box{border-style:dashed}.boxcard h3{margin:0 0 4px;font-size:13px;color:#a77b12;display:flex;justify-content:space-between}.bx-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #e3e6e3}.bx-p{white-space:nowrap}.bx-tot{display:flex;justify-content:space-between;font-weight:700;border-top:2px solid #1f5c45;padding-top:3px}.tag.plan{color:#a77b12;font-weight:700}.unboxed{margin-top:10px;border:1px dashed #a77b12;border-radius:6px;padding:6px 8px}.unboxed h3{margin:0 0 4px;font-size:13px;color:#a77b12}`;
   function printPage(title, sub, body){
     const d = new Date().toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
@@ -446,8 +451,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     };
     const head = g => {
       const all = boxed(g), nb = new Set(all.filter(i=>!isSS(i.box)).map(i=>i.box)).size, ss = all.some(i=>isSS(i.box));
-      const unboxed = items.filter(i=>i.girl===g && !i.box && boxOk(i) && active(i)).length;
-      return `<div class="bx-head"><h2>${NAMES[g]}</h2><div class="det">${nb} box${nb===1?"":"es"}${ss?" + stocking":""} · ${all.length} items${unboxed?` · ${unboxed} without a box`:""}</div></div>`;
+      return `<div class="bx-head"><h2>${NAMES[g]}</h2><div class="det">${nb} box${nb===1?"":"es"}${ss?" + stocking":""} · ${all.length} item${all.length===1?"":"s"}</div></div>`;
     };
     const loose = g => {
       const l = items.filter(i=>i.girl===g && !i.box && boxOk(i) && active(i) && isBought(i)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
@@ -459,19 +463,19 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
       ${anyLoose?loose("A")+loose("B"):""}</div></section>`;
   }
 
-  const STATUS_CLS = {"Not bought":"q-no","Bought":"q-bought","Arrived":"q-arrived","Wrapped":"q-wrapped"};
+  const STATUS_CLS = {"Not bought":"q-no","Bought":"q-bought","Arrived":"q-arrived","Wrapped":"q-wrapped","Not getting":"q-skip"};
   function quickList(){
     return ["A","B"].map(g=>{
       const rows = summaryRows(g);
-      const left = rows.filter(i=>!isBought(i)).length;
+      const left = rows.filter(i=>!isBought(i) && !isSkip(i)).length, live = rows.filter(i=>!isSkip(i)).length;
       let last = null, body = "";
       rows.forEach(i=>{
         const st = storeOf(i);
         if(st!==last){ body += `<div class="q-store">${esc(st)}</div>`; last = st; }
         const s = i.status||"Not bought";
-        body += `<div class="q-row${isBought(i)?" bought":""}"><div class="q-item">${esc(i.name)}${i.details?`<span class="det"> · ${esc(i.details)}</span>`:""}${i.box&&boxOk(i)?`<span class="q-box">${esc(i.box)}</span>`:""}${i.boughtBy?`<span class="q-by">${esc(i.boughtBy)}</span>`:""}</div><span class="q-st ${STATUS_CLS[s]||"q-no"}">${esc(s)}</span></div>`;
+        body += `<div class="q-row${isBought(i)?" bought":""}${isSkip(i)?" skip":""}"><div class="q-item">${esc(i.name)}${i.details?`<span class="det"> · ${esc(i.details)}</span>`:""}${i.box&&boxOk(i)?`<span class="q-box">${esc(i.box)}</span>`:""}${i.boughtBy?`<span class="q-by">${esc(i.boughtBy)}</span>`:""}</div><span class="q-st ${STATUS_CLS[s]||"q-no"}">${esc(s)}</span></div>`;
       });
-      return `<section class="sumsec qsec"><h2>${NAMES[g]} <span class="det">${left} still to buy · ${rows.length} items</span></h2>${body||'<div class="empty">No items yet.</div>'}</section>`;
+      return `<section class="sumsec qsec"><h2>${NAMES[g]} <span class="det">${left} still to buy · ${live} items</span></h2>${body||'<div class="empty">No items yet.</div>'}</section>`;
     }).join("");
   }
 
@@ -502,7 +506,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
       const groups = {};
       list.forEach(i=>{ const k = i.buyAt || (i.stores&&i.stores[0]) || "No store set"; (groups[k]=groups[k]||[]).push(i); });
       Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length || a.localeCompare(b)).forEach(k=>{
-        const g = groups[k], open = g.filter(i=>!isBought(i));
+        const g = groups[k], open = g.filter(i=>!isBought(i) && !isSkip(i));
         const t = open.reduce((s,i)=>s+bestTotal(i),0);
         body += `<tr class="group"><td colspan="11">${esc(k)} <span class="gsum">${open.length} to buy · ${money(t)} at best price</span></td></tr>` + g.map(row).join("");
       });
@@ -511,7 +515,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     } else {
       const cats = {};
       list.forEach(i=>{ const k=i.category||"Other"; (cats[k]=cats[k]||[]).push(i); });
-      Object.keys(cats).forEach(k=>{ const t=cats[k].reduce((s,i)=>s+estTotal(i),0); body += `<tr class="group"><td colspan="11">${esc(k)} <span class="gsum">${cats[k].length} items · est. ${money(t)}</span></td></tr>`+cats[k].map(row).join(""); });
+      Object.keys(cats).forEach(k=>{ const t=cats[k].filter(i=>!isSkip(i)).reduce((s,i)=>s+estTotal(i),0); body += `<tr class="group"><td colspan="11">${esc(k)} <span class="gsum">${cats[k].length} items · est. ${money(t)}</span></td></tr>`+cats[k].map(row).join(""); });
     }
     $("#list").innerHTML = `<table class="tbl">${HEAD}<tbody>${body}</tbody></table>`;
   }
@@ -564,6 +568,7 @@ td select.st-Wrapped{color:var(--green);font-weight:700}
     if(f==="status" && v==="Not bought"){ /* keep other fields */ }
     if(f==="boughtBy" && v && (!it.status||it.status==="Not bought")) patch.status = "Bought";
     if(f==="boughtBy" && v && !OURS.includes(v) && it.box) patch.box = "";
+    if(f==="status" && v==="Not getting" && it.box) patch.box = "";
     if(f==="actualPrice" && v!=null && (!it.status||it.status==="Not bought")) patch.status = "Bought";
     patch.updatedAt = new Date().toISOString();
     write(id, patch);

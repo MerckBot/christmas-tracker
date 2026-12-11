@@ -20,7 +20,7 @@ const META_SHEET = 'Meta';
 const EDITABLE = ['status', 'boughtBy', 'actualPrice', 'box', 'buyAt', 'stores', 'notes',
   'name', 'details', 'qty', 'estPrice', 'estNote', 'estVerified', 'category', 'priority', 'link', 'girl'];
 const NUMBER_FIELDS = ['qty', 'estPrice', 'actualPrice', 'salePrice', 'order'];
-const STATUSES = ['Not bought', 'Bought', 'Arrived', 'Wrapped'];
+const STATUSES = ['Not bought', 'Bought', 'Arrived', 'Wrapped', 'Not getting'];
 
 function doGet() {
   return json_({ ok: true, service: 'christmas-tracker' });
